@@ -10,7 +10,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from textblob import TextBlob
 
-from model.preprocess import clean_text
+from model.preprocess import clean_text, resample
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "data" / "demonetization-tweets_data.csv"
@@ -42,13 +42,16 @@ def main():
         X, y, random_state=100, test_size=0.3
     )
 
-    pipeline = Pipeline(
-        [
-            ("tfidf", TfidfVectorizer(max_features=1000, stop_words="english")),
-            ("clf", RandomForestClassifier(criterion="gini")),
-        ]
-    )
-    pipeline.fit(X_train, y_train)
+    vectorizer = TfidfVectorizer(max_features=1000, stop_words="english")
+    X_train_idf = vectorizer.fit_transform(X_train)
+    X_test_idf = vectorizer.transform(X_test)
+
+    X_train_resampled, y_train_resampled = resample(X_train_idf, y_train)
+
+    clf = RandomForestClassifier(criterion="gini")
+    clf.fit(X_train_resampled, y_train_resampled)
+
+    pipeline = Pipeline([("tfidf", vectorizer), ("clf", clf)])
 
     y_pred = pipeline.predict(X_test)
     acc = accuracy_score(y_test, y_pred)
