@@ -1,16 +1,31 @@
 import joblib
-import os
 from pathlib import Path
-import sys
-if __name__=='__main__':
-    script_path = Path(sys.argv[0]).resolve()
-    script_dir = script_path.parent
-    os.chdir(script_dir)
-    
-model = joblib.load('model/model.pkl')
-mem = joblib.Memory('./cachedir',verbose=0)
 
-@mem.cache
-def predict(x):
-    return model.predict(x)
+from model.preprocess import clean_text
 
+MODEL_PATH = Path(__file__).resolve().parent / "pipeline.pkl"
+_model = None
+
+
+def load_model():
+    global _model
+    if _model is None:
+        _model = joblib.load(MODEL_PATH)
+    return _model
+
+
+def predict(text):
+    model = load_model()
+    cleaned = clean_text(text)
+    return model.predict([cleaned])[0]
+
+
+def predict_proba(text):
+    model = load_model()
+    cleaned = clean_text(text)
+    return model.predict_proba([cleaned])[0]
+
+
+def get_classes():
+    model = load_model()
+    return list(model.classes_)
