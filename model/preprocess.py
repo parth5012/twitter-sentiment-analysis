@@ -1,7 +1,8 @@
 import re
-
 import nltk
 import pandas as pd
+from imblearn.over_sampling import SMOTE
+import numpy as np
 
 nltk.download("punkt_tab", quiet=True)
 nltk.download("stopwords", quiet=True)
@@ -26,3 +27,19 @@ def clean_text(text):
         word for word in cleaned.lower().split() if word not in _STOPWORDS
     )
     return cleaned
+
+
+def resample(X_train_idf,y_train):
+    smote = SMOTE(random_state=42)
+    X_train_resampled, y_train_resampled = smote.fit_resample(X_train_idf, y_train)
+    
+    print(f"Original training set shape: {X_train_idf.shape}, {y_train.shape}")
+    print(f"Resampled training set shape: {X_train_resampled.shape}, {y_train_resampled.shape}")
+    
+    # Check the new distribution of classes
+    unique, counts = np.unique(y_train_resampled, return_counts=True)
+    print("Class distribution after SMOTE:")
+    for u, c in zip(unique, counts):
+        print(f"{u}: {c}")
+
+    return X_train_resampled, y_train_resampled
