@@ -11,6 +11,9 @@ from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 
 _STOPWORDS = set(stopwords.words("english"))
+_NEGATION_WORDS = {
+    "no", "not", "never", "nor", "none", "cannot", "without", "hardly", "barely", "n't",
+}
 
 
 def clean_text(text):
@@ -23,10 +26,19 @@ def clean_text(text):
     cleaned = re.sub(r"https\S*", "", cleaned)
     cleaned = re.sub(r"@[A-Za-z0-9_]+", "", cleaned)
     cleaned = re.sub(r"[^A-Za-z0-9\s]", " ", cleaned)
-    cleaned = " ".join(
-        word for word in cleaned.lower().split() if word not in _STOPWORDS
-    )
-    return cleaned
+    words = cleaned.lower().split()
+    result = []
+    negate = False
+    for word in words:
+        if word in _NEGATION_WORDS:
+            negate = True
+            continue
+        if negate:
+            result.append("not_" + word)
+            negate = False
+        else:
+            result.append(word)
+    return " ".join(word for word in result if word not in _STOPWORDS)
 
 
 def resample(X_train_idf,y_train):
